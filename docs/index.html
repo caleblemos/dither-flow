@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>dither-flow</title>
+<meta name="description" content="A 1-bit dithered flow field for the web — cursor-stirred ink, curl-noise advection, Bayer ordered dithering. Raw WebGL2, zero dependencies.">
+<style>
+  :root { --ink: #121110; --paper: #faf9f4; }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { height: 100%; }
+  body {
+    background: var(--paper); color: var(--ink); overflow: hidden;
+    font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  }
+  #stage { position: fixed; inset: 0; }
+  #field { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 2; pointer-events: none; }
+  #headline {
+    position: absolute; inset: 0; z-index: 1; display: flex;
+    flex-direction: column; align-items: center; justify-content: center;
+    text-align: center; user-select: none;
+  }
+  #headline h1 {
+    font-size: clamp(3rem, 13vw, 12rem); letter-spacing: -0.04em;
+    font-weight: 800; line-height: 0.92;
+    font-family: ui-sans-serif, system-ui, "Helvetica Neue", Arial, sans-serif;
+  }
+  #headline p { margin-top: 1.4rem; font-size: 12px; letter-spacing: 0.18em; opacity: 0.65; }
+  .corner {
+    position: fixed; z-index: 3; font-size: 11.5px; letter-spacing: 0.14em;
+    text-transform: uppercase; color: var(--ink);
+  }
+  .corner a { color: inherit; text-underline-offset: 3px; }
+  #tl { top: 18px; left: 20px; }
+  #tr { top: 18px; right: 20px; }
+  #br { bottom: 18px; right: 20px; }
+  #panel {
+    position: fixed; z-index: 3; left: 20px; bottom: 18px;
+    display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center;
+    font-size: 11.5px; letter-spacing: 0.08em; max-width: min(560px, calc(100vw - 40px));
+  }
+  #panel label { display: inline-flex; align-items: center; gap: 6px; text-transform: uppercase; }
+  #panel select, #panel input[type=range] { accent-color: var(--ink); }
+  #panel select {
+    font: inherit; background: var(--paper); color: var(--ink);
+    border: 1.5px solid var(--ink); border-radius: 0; padding: 3px 4px;
+  }
+  #panel input[type=range] { width: 84px; }
+  #nogl {
+    position: fixed; inset: 0; z-index: 9; display: none;
+    align-items: center; justify-content: center; background: var(--paper);
+    padding: 24px; text-align: center; font-size: 14px; line-height: 1.6;
+  }
+  @media (max-width: 640px) { #tr { display: none; } }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="headline" aria-hidden="true">
+    <h1>DITHER<br>FLOW</h1>
+    <p>MOVE YOUR CURSOR · CLICK TO SPLAT</p>
+  </div>
+  <canvas id="field"></canvas>
+</div>
+<div class="corner" id="tl">dither-flow</div>
+<div class="corner" id="tr"><a href="https://caleblemos.com">by Caleb Lemos</a></div>
+<div class="corner" id="br"><a href="https://github.com/caleblemos788-source/dither-flow">GitHub ↗</a></div>
+<div id="panel">
+  <label>reveal
+    <select id="reveal">
+      <option value="color" selected>color</option>
+      <option value="halftone">halftone</option>
+      <option value="ink">ink</option>
+    </select>
+  </label>
+  <label>variant
+    <select id="variant">
+      <option value="pass" selected>pass</option>
+      <option value="erode">erode</option>
+      <option value="over">over</option>
+    </select>
+  </label>
+  <label>cell <input id="cell" type="range" min="1" max="10" step="1" value="2"></label>
+  <label>decay <input id="decay" type="range" min="0.90" max="0.995" step="0.001" value="0.962"></label>
+</div>
+<div id="nogl"><p>This demo needs WebGL2.<br>Any current browser has it — this one seems to have it disabled.</p></div>
+
+<script type="module">
+import { DitherFlow } from "./dither-flow.js";
+
+if (!DitherFlow.isSupported()) {
+  document.getElementById("nogl").style.display = "flex";
+} else {
+  const canvas = document.getElementById("field");
+  const field = new DitherFlow(canvas, {
+    reveal: "color",
+    autoFlow: "idle",
+  });
+
+  // The hidden image: a procedural evening sky, so the demo ships nothing.
+  const sky = document.createElement("canvas");
+  sky.width = 1280; sky.height = 800;
+  const ctx = sky.getContext("2d");
+  const g = ctx.createLinearGradient(0, 0, 0, sky.height);
+  g.addColorStop(0, "#1c4a8f");
+  g.addColorStop(0.45, "#3d76c0");
+  g.addColorStop(0.78, "#e88a5d");
+  g.addColorStop(1, "#f5c76e");
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, sky.width, sky.height);
+  let seed = 7;
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < 420; i++) {
+    const y = sky.height * (0.15 + 0.75 * Math.pow(rnd(), 1.4));
+    const x = sky.width * rnd();
+    const r = 18 + 90 * rnd();
+    const warm = y / sky.height;
+    ctx.fillStyle = `rgba(${245 + 10 * warm}, ${240 - 40 * warm}, ${230 - 80 * warm}, ${0.05 + 0.09 * rnd()})`;
+    ctx.beginPath();
+    ctx.ellipse(x, y, r * (1.6 + rnd()), r * 0.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  // sun
+  ctx.fillStyle = "rgba(255, 238, 200, 0.9)";
+  ctx.beginPath();
+  ctx.arc(sky.width * 0.72, sky.height * 0.68, 46, 0, Math.PI * 2);
+  ctx.fill();
+  field.setImage(sky);
+
+  // Rasterize the headline into the mask so the ink knocks the type to paper.
+  const buildMask = () => {
+    const r = canvas.getBoundingClientRect();
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const mc = document.createElement("canvas");
+    mc.width = Math.max(2, Math.round(r.width * dpr));
+    mc.height = Math.max(2, Math.round(r.height * dpr));
+    const m = mc.getContext("2d");
+    m.scale(dpr, dpr);
+    m.fillStyle = "#000";
+    m.fillRect(0, 0, r.width, r.height);
+    m.fillStyle = "#fff";
+    m.textBaseline = "top";
+    document.querySelectorAll("#headline h1, #headline p").forEach((el) => {
+      const cs = getComputedStyle(el);
+      m.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+      if ("letterSpacing" in m) m.letterSpacing = cs.letterSpacing === "normal" ? "0px" : cs.letterSpacing;
+      const fs = parseFloat(cs.fontSize);
+      const lh = parseFloat(cs.lineHeight) || fs * 1.1;
+      const box = el.getBoundingClientRect();
+      const lines = el.tagName === "H1" ? el.innerHTML.split(/<br\s*\/?>/i) : [el.textContent];
+      lines.forEach((line, i) => {
+        const text = line.replace(/<[^>]+>/g, "").trim();
+        const w = m.measureText(text).width;
+        m.fillText(text, box.left - r.left + (box.width - w) / 2, box.top - r.top + i * lh + (lh - fs) / 2);
+      });
+    });
+    field.setMask(mc);
+  };
+  document.fonts.ready.then(buildMask);
+  let deb;
+  addEventListener("resize", () => { clearTimeout(deb); deb = setTimeout(buildMask, 120); });
+
+  field.bindPointer(document.body);
+  addEventListener("pointerdown", (e) => {
+    const r = canvas.getBoundingClientRect();
+    field.splat(e.clientX - r.left, e.clientY - r.top, 0.18, 1.6);
+  });
+
+  // Device tilt steers the flow where sensors are free (Android); on iOS this
+  // demo stays pointer-driven to skip the permission dance.
+  addEventListener("deviceorientation", (e) => {
+    if (e.gamma == null || e.beta == null) return;
+    field.setGravity(e.gamma / 30, e.beta / 30);
+  }, { passive: true });
+
+  // panel
+  const on = (id, fn) => document.getElementById(id).addEventListener("input", fn);
+  on("reveal", (e) => field.set({ reveal: e.target.value }));
+  on("variant", (e) => field.set({ variant: e.target.value }));
+  on("cell", (e) => field.set({ cell: +e.target.value }));
+  on("decay", (e) => field.set({ decay: +e.target.value }));
+
+  field.start();
+
+  // a little opening breath so first paint isn't empty
+  let boot = 0;
+  const kick = setInterval(() => {
+    const r = canvas.getBoundingClientRect();
+    field.splat(r.width * (0.3 + 0.4 * Math.random()), r.height * (0.35 + 0.3 * Math.random()), 0.14, 0.5);
+    if (++boot > 5) clearInterval(kick);
+  }, 130);
+}
+</script>
+</body>
+</html>

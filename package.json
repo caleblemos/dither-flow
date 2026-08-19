@@ -1,0 +1,39 @@
+{
+  "name": "dither-flow",
+  "version": "0.1.0",
+  "description": "A 1-bit dithered flow field for the web. Cursor-stirred ink, curl-noise advection, Bayer ordered dithering — raw WebGL2, zero dependencies.",
+  "type": "module",
+  "main": "dist/dither-flow.js",
+  "types": "dist/dither-flow.d.ts",
+  "files": [
+    "dist",
+    "src"
+  ],
+  "scripts": {
+    "build": "tsc && cp dist/dither-flow.js docs/dither-flow.js"
+  },
+  "keywords": [
+    "webgl",
+    "webgl2",
+    "dither",
+    "dithering",
+    "bayer",
+    "ordered-dithering",
+    "flow-field",
+    "curl-noise",
+    "fluid",
+    "creative-coding",
+    "shader",
+    "1-bit"
+  ],
+  "author": "Caleb Lemos (https://caleblemos.com)",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/caleblemos788-source/dither-flow.git"
+  },
+  "homepage": "https://caleblemos788-source.github.io/dither-flow/",
+  "devDependencies": {
+    "typescript": "^7.0.2"
+  }
+}
