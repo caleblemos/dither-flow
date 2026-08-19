@@ -30,9 +30,9 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/caleblemos788-source/dither-flow.git"
+    "url": "https://github.com/caleblemos/dither-flow.git"
   },
-  "homepage": "https://caleblemos788-source.github.io/dither-flow/",
+  "homepage": "https://caleblemos.github.io/dither-flow/",
   "devDependencies": {
     "typescript": "^7.0.2"
   }

@@ -6,7 +6,7 @@ transparency, no grays, no dependencies, raw WebGL2 in one file.
 
 ![dither-flow — ink stirred across the words DITHER FLOW, revealing a sunset through the dither](docs/demo.gif)
 
-**[Live demo →](https://caleblemos788-source.github.io/dither-flow/)** · seen in the wild on [caleblemos.com](https://caleblemos.com)
+**[Live demo →](https://caleblemos.github.io/dither-flow/)** · seen in the wild on [caleblemos.com](https://caleblemos.com)
 
 ## What it does
 
