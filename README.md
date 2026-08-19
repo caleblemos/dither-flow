@@ -26,7 +26,11 @@ transparency, no grays, no dependencies, raw WebGL2 in one file.
 
 ## Quickstart
 
-No build step required — it's one ES module.
+```sh
+npm i dither-flow
+```
+
+Or skip the install entirely — it's one ES module with no dependencies.
 
 ```html
 <canvas id="field" style="width:100%;height:100vh"></canvas>
